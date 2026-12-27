@@ -196,22 +196,22 @@ function renderKpiSummary() {
 
   const prevYear = state.year - 1;
 
-  els.kpiTotal.textContent = isValidNumber(summary.totalTwh)
-    ? `${formatNumberId(summary.totalTwh, 2)} TWh`
+  els.kpiTotal.innerHTML = isValidNumber(summary.totalTwh)
+    ? `${formatNumberId(summary.totalTwh, 2)}<span class="kpi-unit">TWh</span>`
     : "Data tidak tersedia";
   els.kpiTotalDelta.textContent = isValidNumber(summary.totalDeltaTwh)
     ? `${formatSignedDelta(summary.totalDeltaTwh, 2, "TWh")} dibanding ${prevYear}`
     : `Pembanding tahun ${prevYear} tidak tersedia`;
 
-  els.kpiRenewables.textContent = isValidNumber(summary.renewablesSharePct)
-    ? `${formatNumberId(summary.renewablesSharePct, 1)}%`
+  els.kpiRenewables.innerHTML = isValidNumber(summary.renewablesSharePct)
+    ? `${formatNumberId(summary.renewablesSharePct, 1)}<span class="kpi-unit">%</span>`
     : "Data tidak tersedia";
   els.kpiRenewablesDelta.textContent = isValidNumber(summary.renewablesDeltaPct)
     ? `${formatSignedDelta(summary.renewablesDeltaPct, 1, "poin %")} dibanding ${prevYear}`
     : `Pembanding tahun ${prevYear} tidak tersedia`;
 
-  els.kpiCarbon.textContent = isValidNumber(summary.carbonIntensity)
-    ? `${formatNumberId(summary.carbonIntensity, 0)} gCO2/kWh`
+  els.kpiCarbon.innerHTML = isValidNumber(summary.carbonIntensity)
+    ? `${formatNumberId(summary.carbonIntensity, 0)}<span class="kpi-unit">gCO2/kWh</span>`
     : "Data tidak tersedia";
   els.kpiCarbonDelta.textContent = isValidNumber(summary.carbonDelta)
     ? `${formatSignedDelta(summary.carbonDelta, 0, "gCO2/kWh")} dibanding ${prevYear}`
@@ -313,6 +313,9 @@ function renderTrendSection() {
       responsive: true,
       maintainAspectRatio: false,
       animation: getAnimationConfig(),
+      layout: {
+        padding: { top: 4 },
+      },
       interaction: {
         mode: "index",
         intersect: false,
@@ -325,7 +328,7 @@ function renderTrendSection() {
             color: COLORS.ink,
             usePointStyle: true,
             boxWidth: 10,
-            padding: 16,
+            padding: 20,
             font: { weight: "600", size: 12 },
           },
         },

@@ -119,6 +119,8 @@ select:disabled {
   font-size: 1.0625rem;
   letter-spacing: -0.015em;
   min-height: 44px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .brand-mark {
@@ -204,6 +206,7 @@ select:disabled {
   text-decoration: none;
   font-size: 0.9375rem;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .nav-link:hover {
@@ -285,11 +288,20 @@ select:disabled {
 .kpi-value {
   margin: 0.25rem 0 0;
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-size: clamp(1.5rem, 2.6vw, 1.875rem);
   font-weight: 700;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
+  white-space: nowrap;
+}
+
+.kpi-unit {
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-left: 0.25rem;
 }
 
 .kpi-value-accent {
@@ -937,7 +949,7 @@ select:disabled {
 }
 
 /* Desktop navigation reflow */
-@media (min-width: 768px) {
+@media (min-width: 900px) {
   .menu-toggle {
     display: none;
   }
@@ -961,6 +973,20 @@ select:disabled {
     flex-direction: row;
     align-items: flex-end;
     justify-content: space-between;
+    gap: 1.5rem;
+  }
+
+  .chapter-heading-wrap {
+    max-width: 58ch;
+  }
+
+  .chapter-header .segmented-group {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  .chapter-header .seg-btn {
+    white-space: nowrap;
   }
 }
 
