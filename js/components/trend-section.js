@@ -307,15 +307,22 @@ export function mountTrendSection(container, store) {
               backgroundColor: CHART_COLORS.ink,
               titleColor: CHART_COLORS.surface,
               bodyColor: "#F3F4F6",
+              footerColor: "#CBD5E1",
               padding: 12,
+              boxPadding: 6,
+              titleMarginBottom: 6,
+              bodySpacing: 4,
+              footerMarginTop: 6,
               cornerRadius: 6,
               callbacks: {
-                title: (items) => `Tahun ${items[0].label} (klik untuk pilih snapshot)`,
+                title: (items) => `Tahun ${items[0].label}`,
                 label: (ctx) => {
+                  const cleanLabel = ctx.dataset.label.replace(/\s*\([^)]*\)$/, "");
                   const val = ctx.parsed.y;
-                  if (!isValidNumber(val)) return `${ctx.dataset.label}: Data tidak tersedia`;
-                  return `${ctx.dataset.label}: ${formatNumberId(val, 2)} ${unit}`;
+                  if (!isValidNumber(val)) return `${cleanLabel}: Data tidak tersedia`;
+                  return `${cleanLabel}: ${formatNumberId(val, 2)} ${unit}`;
                 },
+                footer: (items) => `Klik titik untuk ubah snapshot ke ${items[0].label}`,
               },
             },
           },
