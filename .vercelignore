@@ -1,0 +1,8 @@
+scripts/
+tests/
+docs/
+screenshots/
+.git/
+.gitignore
+README.md
+*.test.mjs
