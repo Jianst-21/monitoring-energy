@@ -36,11 +36,8 @@ export function mountComparisonSection(container, store) {
   container.innerHTML = `
     <div class="chapter-header">
       <div class="chapter-heading-wrap">
-        <span class="chapter-index" aria-hidden="true">02</span>
-        <div>
-          <h2 id="bar-title" class="chapter-title">Perbandingan ASEAN (2024)</h2>
-          <p id="bar-subtitle" class="chapter-subtitle">Total Listrik · Baseline 0 · Klik batang untuk ganti negara fokus</p>
-        </div>
+        <h2 id="bar-title" class="chapter-title">Perbandingan ASEAN (2024)</h2>
+        <p id="bar-subtitle" class="chapter-subtitle">Total Listrik · Baseline 0 · Klik batang untuk ganti negara fokus</p>
       </div>
 
       <div id="bar-metric-tabs" class="segmented-group" role="group" aria-label="Pilih metrik perbandingan ASEAN">

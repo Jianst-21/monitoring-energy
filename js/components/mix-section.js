@@ -19,11 +19,8 @@ export function mountMixSection(container, store) {
   container.innerHTML = `
     <div class="chapter-header">
       <div class="chapter-heading-wrap">
-        <span class="chapter-index" aria-hidden="true">03</span>
-        <div>
-          <h2 id="pie-title" class="chapter-title">Bauran Sumber Listrik Indonesia (2024)</h2>
-          <p id="pie-subtitle" class="chapter-subtitle">Proporsi 6 kelompok sumber · Arahkan kursor atau klik untuk pisahkan irisan</p>
-        </div>
+        <h2 id="pie-title" class="chapter-title">Bauran Sumber Listrik Indonesia (2024)</h2>
+        <p id="pie-subtitle" class="chapter-subtitle">Proporsi 6 kelompok sumber · Arahkan kursor atau klik untuk pisahkan irisan</p>
       </div>
     </div>
 

@@ -16,11 +16,8 @@ export function mountTrendSection(container, store) {
   container.innerHTML = `
     <div class="chapter-header">
       <div class="chapter-heading-wrap">
-        <span class="chapter-index" aria-hidden="true">01</span>
-        <div>
-          <h2 id="trend-title" class="chapter-title">Tren Fosil vs Terbarukan: Indonesia</h2>
-          <p id="trend-subtitle" class="chapter-subtitle">2000-2024 · TWh · Klik titik tahun untuk ubah snapshot</p>
-        </div>
+        <h2 id="trend-title" class="chapter-title">Tren Fosil vs Terbarukan: Indonesia</h2>
+        <p id="trend-subtitle" class="chapter-subtitle">2000-2024 · TWh · Klik titik tahun untuk ubah snapshot</p>
       </div>
 
       <div id="trend-metric-tabs" class="segmented-group" role="group" aria-label="Pilih metrik grafik tren">
