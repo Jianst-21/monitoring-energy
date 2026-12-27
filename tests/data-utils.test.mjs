@@ -12,6 +12,7 @@ import {
   buildAseanRanking,
   buildElectricityMix,
 } from "../js/data-utils.js";
+import { createStore, DEFAULT_STATE } from "../js/state.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const datasetPath = path.resolve(__dirname, "../data/asean-energy-2000-2024.json");
@@ -141,4 +142,28 @@ test("buildElectricityMix reconciles real Indonesia 2024 OWID dataset accurately
   assert.ok(Math.abs(mix.items[0].sharePct - 61.48) < 0.05);
   assert.ok(Math.abs(mix.residualTwh) < 0.05);
   assert.equal(COUNTRY_LABELS_ID.Singapore, "Singapura");
+});
+
+test("createStore notifies subscribers only on actual changes and resets cleanly", () => {
+  const store = createStore();
+  const events = [];
+  const unsubscribe = store.subscribe((next, prev) => {
+    events.push({ next, prev });
+  });
+
+  store.setState({ country: "Indonesia" });
+  assert.equal(events.length, 0);
+
+  store.setState({ country: "Vietnam", year: 2020 });
+  assert.equal(events.length, 1);
+  assert.equal(store.getState().country, "Vietnam");
+  assert.equal(store.getState().year, 2020);
+
+  store.reset();
+  assert.deepEqual(store.getState(), DEFAULT_STATE);
+  assert.equal(events.length, 2);
+
+  unsubscribe();
+  store.setState({ country: "Laos" });
+  assert.equal(events.length, 2);
 });

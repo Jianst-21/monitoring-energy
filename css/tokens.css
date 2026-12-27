@@ -1,0 +1,22 @@
+:root {
+  --canvas: #F7F8FA;
+  --surface: #FFFFFF;
+  --surface-subtle: #F0F3F6;
+  --ink: #111827;
+  --ink-muted: #4B5563;
+  --border: #DCE1E7;
+  --border-control: #6B7280;
+  --accent: #0F766E;
+  --accent-hover: #0B5D57;
+  --accent-tint: #ECFDF5;
+  --fossil: #B43B15;
+  --fossil-tint: #FFF4EE;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --shadow-control: 0 4px 16px rgba(17, 24, 39, 0.06);
+  --shadow-menu: 0 12px 28px rgba(17, 24, 39, 0.12);
+  --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+  --font-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --container-max: 1240px;
+}
