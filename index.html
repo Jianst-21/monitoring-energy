@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monitor Energi ASEAN (2000-2024) | Dashboard Visualisasi Data</title>
+  <meta name="description" content="Dashboard interaktif visualisasi data pembangkitan listrik, pangsa energi terbarukan, dan emisi karbon 10 negara ASEAN tahun 2000 hingga 2024 berdasarkan dataset Our World in Data.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#konten-utama">Loncat ke konten utama</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#konten-utama">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-text">Monitor Energi ASEAN</span>
+      </a>
+
+      <button
+        type="button"
+        id="menu-toggle"
+        class="menu-toggle"
+        aria-expanded="false"
+        aria-controls="site-nav"
+      >
+        <span class="menu-toggle-icon" aria-hidden="true">
+          <span></span>
+          <span></span>
+        </span>
+        <span>Menu</span>
+      </button>
+
+      <nav id="site-nav" class="site-nav" aria-label="Navigasi bagian dashboard">
+        <ul class="nav-list">
+          <li><a class="nav-link" href="#tren">Tren Historis</a></li>
+          <li><a class="nav-link" href="#perbandingan">Perbandingan ASEAN</a></li>
+          <li><a class="nav-link" href="#bauran">Bauran Listrik</a></li>
+          <li><a class="nav-link" href="#metodologi">Sumber Data</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="konten-utama" class="container main-content" tabindex="-1">
+    <section class="lead-section" aria-labelledby="page-title">
+      <div class="lead-copy">
+        <h1 id="page-title" class="page-title">Transisi Energi Listrik di Indonesia dan ASEAN</h1>
+        <p class="page-subtitle">
+          Analisis pembangkitan listrik, pangsa energi terbarukan, dan emisi karbon sektor ketenagalistrikan di 10 negara ASEAN (2000-2024) berbasis data publik Our World in Data (Ember dan Energy Institute).
+        </p>
+
+        <div class="kpi-strip" aria-labelledby="kpi-heading">
+          <h2 id="kpi-heading" class="kpi-heading">Ringkasan Indonesia pada 2024</h2>
+          <dl class="kpi-grid">
+            <div class="kpi-item">
+              <dt class="kpi-label">Total Pembangkitan Listrik</dt>
+              <dd id="kpi-total" class="kpi-value">Memuat...</dd>
+              <dd id="kpi-total-delta" class="kpi-delta">Menghitung pembanding...</dd>
+            </div>
+            <div class="kpi-item">
+              <dt class="kpi-label">Pangsa Energi Terbarukan</dt>
+              <dd id="kpi-renewables" class="kpi-value kpi-value-accent">Memuat...</dd>
+              <dd id="kpi-renewables-delta" class="kpi-delta">Menghitung pembanding...</dd>
+            </div>
+            <div class="kpi-item">
+              <dt class="kpi-label">Intensitas Karbon Listrik</dt>
+              <dd id="kpi-carbon" class="kpi-value kpi-value-fossil">Memuat...</dd>
+              <dd id="kpi-carbon-delta" class="kpi-delta">Menghitung pembanding...</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+
+      <aside class="control-panel" aria-labelledby="filter-heading">
+        <div class="control-panel-header">
+          <h2 id="filter-heading" class="control-title">Filter Analisis</h2>
+          <button type="button" id="reset-filters-btn" class="reset-btn">
+            Reset ke Indonesia 2024
+          </button>
+        </div>
+
+        <div class="control-grid">
+          <div class="field-group">
+            <label for="country-select" class="field-label">Negara Fokus</label>
+            <select id="country-select" class="field-select" name="country">
+              <option value="Indonesia">Indonesia</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="year-select" class="field-label">Tahun Snapshot (Bar &amp; Pie)</label>
+            <select id="year-select" class="field-select" name="year">
+              <option value="2024">2024</option>
+            </select>
+          </div>
+        </div>
+
+        <fieldset class="range-fieldset">
+          <legend class="field-label">Rentang Tahun Tren (Line Chart)</legend>
+          <div id="range-controls" class="segmented-group" role="group" aria-label="Pilih rentang tahun tren">
+            <button type="button" class="seg-btn" data-start-year="2000" aria-pressed="true">2000-2024</button>
+            <button type="button" class="seg-btn" data-start-year="2010" aria-pressed="false">2010-2024</button>
+            <button type="button" class="seg-btn" data-start-year="2015" aria-pressed="false">2015-2024</button>
+          </div>
+        </fieldset>
+
+        <p class="control-note">
+          Seluruh angka diperbarui otomatis dari 250 catatan tahunan dataset lokal OWID.
+        </p>
+      </aside>
+    </section>
+
+    <div id="app-status" class="status-banner" role="status" aria-live="polite" aria-busy="true">
+      <span class="status-spinner" aria-hidden="true"></span>
+      <span>Memuat dataset energi ASEAN 2000-2024 dari file lokal...</span>
+    </div>
+
+    <section id="error-panel" class="error-panel" role="alert" hidden>
+      <h2 class="error-title">Gagal memuat dataset energi</h2>
+      <p id="error-message" class="error-message">
+        File data lokal tidak dapat dibaca. Periksa koneksi atau jalankan ulang halaman ini.
+      </p>
+      <button type="button" id="retry-load-btn" class="primary-btn">
+        Muat Ulang Dataset
+      </button>
+    </section>
+
+    <div id="dashboard-content" class="dashboard-chapters">
+      <section id="tren" class="chapter" aria-labelledby="trend-title">
+        <div class="chapter-header">
+          <div class="chapter-heading-wrap">
+            <span class="chapter-index" aria-hidden="true">01</span>
+            <div>
+              <h2 id="trend-title" class="chapter-title">
+                Bagaimana tren pembangkitan listrik fosil dibanding energi terbarukan di Indonesia?
+              </h2>
+              <p id="trend-subtitle" class="chapter-subtitle">
+                Line Chart deret waktu (2000-2024), sumbu nilai dimulai dari 0 TWh.
+              </p>
+            </div>
+          </div>
+
+          <div id="trend-metric-tabs" class="segmented-group" role="group" aria-label="Pilih metrik grafik tren">
+            <button type="button" class="seg-btn" data-trend-metric="generation" aria-pressed="true">
+              Fosil vs Terbarukan (TWh)
+            </button>
+            <button type="button" class="seg-btn" data-trend-metric="emissions" aria-pressed="false">
+              Emisi Listrik (MtCO2e)
+            </button>
+          </div>
+        </div>
+
+        <div class="trend-layout">
+          <div class="chart-card">
+            <div class="chart-stage chart-stage-line">
+              <canvas id="trend-chart" role="img" aria-label="Grafik garis tren energi listrik dari tahun ke tahun"></canvas>
+            </div>
+            <div id="trend-empty" class="empty-state" role="status" hidden>
+              <p class="empty-title">Data tren tidak tersedia untuk pilihan ini.</p>
+              <p class="empty-detail">Rentang tahun atau negara yang dipilih tidak memiliki catatan numerik pada metrik ini.</p>
+              <button type="button" class="secondary-btn js-reset-default">Kembali ke Indonesia 2024</button>
+            </div>
+            <p class="chart-source">Sumber: Our World in Data Energy Dataset (Ember &amp; Energy Institute). Garis solid menandai energi fosil, garis putus menandai energi terbarukan.</p>
+          </div>
+
+          <aside class="insight-panel" aria-labelledby="trend-insight-heading">
+            <h3 id="trend-insight-heading" class="insight-heading">Catatan Perubahan</h3>
+            <div id="trend-insight" class="insight-body">
+              <p>Memuat ringkasan tren...</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="perbandingan" class="chapter" aria-labelledby="bar-title">
+        <div class="chapter-header">
+          <div class="chapter-heading-wrap">
+            <span class="chapter-index" aria-hidden="true">02</span>
+            <div>
+              <h2 id="bar-title" class="chapter-title">
+                Bagaimana posisi Indonesia dibanding negara ASEAN lain pada 2024?
+              </h2>
+              <p id="bar-subtitle" class="chapter-subtitle">
+                Horizontal Bar Chart diurutkan dari nilai tertinggi ke terendah (baseline 0).
+              </p>
+            </div>
+          </div>
+
+          <div id="bar-metric-tabs" class="segmented-group" role="group" aria-label="Pilih metrik perbandingan ASEAN">
+            <button type="button" class="seg-btn" data-bar-metric="electricityGeneration" aria-pressed="true">
+              Total Listrik (TWh)
+            </button>
+            <button type="button" class="seg-btn" data-bar-metric="renewablesShareElec" aria-pressed="false">
+              Terbarukan (%)
+            </button>
+            <button type="button" class="seg-btn" data-bar-metric="carbonIntensityElec" aria-pressed="false">
+              Intensitas Karbon
+            </button>
+          </div>
+        </div>
+
+        <div class="comparison-layout">
+          <div class="chart-card">
+            <div class="chart-stage chart-stage-bar">
+              <canvas id="bar-chart" role="img" aria-label="Grafik batang horizontal perbandingan 10 negara ASEAN"></canvas>
+            </div>
+            <div id="bar-empty" class="empty-state" role="status" hidden>
+              <p class="empty-title">Data perbandingan ASEAN tidak tersedia pada tahun ini.</p>
+              <p class="empty-detail">Tidak ada negara ASEAN yang memiliki catatan numerik untuk metrik dan tahun terpilih.</p>
+              <button type="button" class="secondary-btn js-reset-default">Kembali ke Indonesia 2024</button>
+            </div>
+            <p id="bar-footnote" class="chart-source">Negara fokus disorot dengan warna aksen agar posisinya langsung terlihat dibanding sembilan negara ASEAN lain.</p>
+          </div>
+
+          <aside class="ranking-panel" aria-labelledby="ranking-heading">
+            <h3 id="ranking-heading" class="insight-heading">Ringkasan Peringkat ASEAN</h3>
+            <div id="ranking-summary" class="ranking-body">
+              <p>Memuat peringkat regional...</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="bauran" class="chapter" aria-labelledby="pie-title">
+        <div class="chapter-header">
+          <div class="chapter-heading-wrap">
+            <span class="chapter-index" aria-hidden="true">03</span>
+            <div>
+              <h2 id="pie-title" class="chapter-title">
+                Dari sumber apa saja listrik Indonesia dibangkitkan pada 2024?
+              </h2>
+              <p id="pie-subtitle" class="chapter-subtitle">
+                Pie Chart proporsi maksimal 6 kelompok sumber, diurutkan dari pangsa terbesar searah jarum jam dan dilengkapi tabel angka presisi.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mix-layout">
+          <div class="chart-card">
+            <div class="chart-stage chart-stage-pie">
+              <canvas id="pie-chart" role="img" aria-label="Grafik lingkaran komposisi sumber pembangkit listrik"></canvas>
+            </div>
+            <div id="pie-empty" class="empty-state" role="status" hidden>
+              <p class="empty-title">Rincian bauran listrik tidak tersedia.</p>
+              <p class="empty-detail">Kombinasi negara dan tahun terpilih tidak memiliki catatan produksi pembangkit listrik lebih dari nol.</p>
+              <button type="button" class="secondary-btn js-reset-default">Kembali ke Indonesia 2024</button>
+            </div>
+            <p id="pie-footnote" class="chart-source">Irisan berurutan mulai pukul 12 dari pangsa terbesar. Lihat tabel di samping untuk membaca nilai kecil secara presisi.</p>
+          </div>
+
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="data-table">
+                <caption id="mix-table-caption" class="table-caption">
+                  Rincian sumber pembangkitan listrik Indonesia pada 2024
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Sumber Energi</th>
+                    <th scope="col">Jenis</th>
+                    <th scope="col" class="num-col">Produksi (TWh)</th>
+                    <th scope="col" class="num-col">Pangsa (%)</th>
+                    <th scope="col" class="num-col">Perubahan YoY</th>
+                  </tr>
+                </thead>
+                <tbody id="mix-table-body">
+                  <tr>
+                    <td colspan="5">Memuat rincian sumber listrik...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p id="mix-footnote" class="table-note"></p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer id="metodologi" class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <h2 class="footer-heading">Sumber Data &amp; Metodologi</h2>
+        <p class="footer-text">
+          Seluruh angka berasal dari subset 10 negara ASEAN (2000-2024) pada
+          <a class="inline-link" href="https://github.com/owid/energy-data" target="_blank" rel="noopener noreferrer">Our World in Data Energy Dataset</a>,
+          yang menghimpun data resmi Ember Yearly Electricity Data dan Energy Institute Statistical Review of World Energy.
+        </p>
+        <p class="footer-text">
+          Nilai yang tidak tercatat pada dataset asli ditampilkan secara jujur sebagai tidak tersedia dan tidak pernah diubah menjadi nol.
+        </p>
+      </div>
+
+      <div class="footer-col">
+        <h2 class="footer-heading">Definisi Satuan</h2>
+        <dl class="unit-list">
+          <div>
+            <dt>TWh (Terawatt-hour)</dt>
+            <dd>Total energi listrik yang dibangkitkan dalam satu tahun (1 TWh = 1 miliar kWh).</dd>
+          </div>
+          <div>
+            <dt>MtCO2e</dt>
+            <dd>Juta ton setara karbon dioksida dari emisi gas rumah kaca pembangkitan listrik.</dd>
+          </div>
+          <div>
+            <dt>gCO2/kWh</dt>
+            <dd>Intensitas karbon rata-rata per kilowatt-jam listrik yang diproduksi.</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
