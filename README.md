@@ -84,7 +84,7 @@ Menampilkan proporsi maksimal enam kelompok sumber listrik terurut searah jarum 
 ## Link Repository dan Deployment
 
 - **Repository GitHub:** [https://github.com/Jianst-21/monitoring-energy](https://github.com/Jianst-21/monitoring-energy)
-- **URL Publik Vercel:** *(akan diperbarui setelah proses deployment ke Vercel selesai)*
+- **URL Publik Vercel:** [https://monitoring-energy.vercel.app/](https://monitoring-energy.vercel.app/)
 
 ## Menjalankan Secara Lokal dan Pengujian
 
