@@ -215,28 +215,15 @@ export function mountComparisonSection(container, store) {
             tooltip: {
               backgroundColor: CHART_COLORS.ink,
               titleColor: CHART_COLORS.surface,
-              bodyColor: "#F3F4F6",
-              footerColor: "#CBD5E1",
-              padding: 12,
-              boxPadding: 6,
-              titleMarginBottom: 6,
-              bodySpacing: 4,
-              footerMarginTop: 6,
+              bodyColor: "#E5E7EB",
+              displayColors: false,
+              padding: { x: 12, y: 9 },
+              titleMarginBottom: 4,
               cornerRadius: 6,
               callbacks: {
                 label: (ctx) => {
                   const item = currentRanking.items[ctx.dataIndex];
-                  return `${currentMetric.label}: ${formatNumberId(item.value, currentMetric.decimals)} ${currentMetric.unit}`;
-                },
-                afterLabel: (ctx) => {
-                  const item = currentRanking.items[ctx.dataIndex];
-                  return `Peringkat: #${item.rank} dari ${currentRanking.totalRanked} negara`;
-                },
-                footer: (items) => {
-                  const item = currentRanking.items[items[0].dataIndex];
-                  return item.isFocus
-                    ? "Negara fokus aktif"
-                    : "Klik batang untuk pilih negara ini";
+                  return `${formatNumberId(item.value, currentMetric.decimals)} ${currentMetric.unit} · #${item.rank}`;
                 },
               },
             },

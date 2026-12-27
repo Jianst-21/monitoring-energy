@@ -306,23 +306,22 @@ export function mountTrendSection(container, store) {
             tooltip: {
               backgroundColor: CHART_COLORS.ink,
               titleColor: CHART_COLORS.surface,
-              bodyColor: "#F3F4F6",
-              footerColor: "#CBD5E1",
-              padding: 12,
+              bodyColor: "#E5E7EB",
+              padding: { x: 12, y: 9 },
               boxPadding: 6,
-              titleMarginBottom: 6,
+              titleMarginBottom: 5,
               bodySpacing: 4,
-              footerMarginTop: 6,
               cornerRadius: 6,
               callbacks: {
-                title: (items) => `Tahun ${items[0].label}`,
+                title: (items) => `${items[0].label}`,
                 label: (ctx) => {
-                  const cleanLabel = ctx.dataset.label.replace(/\s*\([^)]*\)$/, "");
+                  const shortLabel = ctx.dataset.label
+                    .replace(/^Energi\s+/i, "")
+                    .replace(/\s*\([^)]*\)$/, "");
                   const val = ctx.parsed.y;
-                  if (!isValidNumber(val)) return `${cleanLabel}: Data tidak tersedia`;
-                  return `${cleanLabel}: ${formatNumberId(val, 2)} ${unit}`;
+                  if (!isValidNumber(val)) return `${shortLabel}: -`;
+                  return `${shortLabel}: ${formatNumberId(val, 2)} ${unit}`;
                 },
-                footer: (items) => `Klik titik untuk ubah snapshot ke ${items[0].label}`,
               },
             },
           },

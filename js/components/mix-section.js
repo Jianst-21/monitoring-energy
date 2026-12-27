@@ -299,29 +299,16 @@ export function mountMixSection(container, store) {
             tooltip: {
               backgroundColor: CHART_COLORS.ink,
               titleColor: CHART_COLORS.surface,
-              bodyColor: "#F3F4F6",
-              footerColor: "#CBD5E1",
-              padding: 12,
-              boxPadding: 6,
-              titleMarginBottom: 6,
-              bodySpacing: 4,
+              bodyColor: "#E5E7EB",
+              displayColors: false,
+              padding: { x: 12, y: 9 },
+              titleMarginBottom: 4,
               cornerRadius: 6,
               callbacks: {
-                title: (items) => {
-                  const item = currentMix.chartItems[items[0].dataIndex];
-                  return `${item.label} (${item.category})`;
-                },
+                title: (items) => currentMix.chartItems[items[0].dataIndex].label,
                 label: (ctx) => {
                   const item = currentMix.chartItems[ctx.dataIndex];
-                  return `Produksi: ${formatNumberId(item.twh, 2)} TWh`;
-                },
-                afterLabel: (ctx) => {
-                  const item = currentMix.chartItems[ctx.dataIndex];
-                  const lines = [`Pangsa: ${formatNumberId(item.sharePct, 2)}% dari total`];
-                  if (isValidNumber(item.deltaTwh)) {
-                    lines.push(`Perubahan YoY: ${formatSignedDelta(item.deltaTwh, 2, "TWh")}`);
-                  }
-                  return lines;
+                  return `${formatNumberId(item.twh, 2)} TWh · ${formatNumberId(item.sharePct, 2)}%`;
                 },
               },
             },
