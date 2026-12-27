@@ -2,7 +2,7 @@ export function mountHeader(container) {
   container.innerHTML = `
     <div class="container header-inner">
       <a class="brand" href="#konten-utama">
-        <span class="brand-mark" aria-hidden="true"></span>
+        <img class="brand-mark" src="./favicon.svg" alt="" width="28" height="28" aria-hidden="true">
         <span class="brand-text">Monitor Energi ASEAN</span>
       </a>
 

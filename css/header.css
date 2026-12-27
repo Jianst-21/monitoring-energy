@@ -31,10 +31,9 @@
 }
 
 .brand-mark {
-  width: 0.5625rem;
-  height: 1.3125rem;
-  border-radius: 2px;
-  background: var(--accent);
+  display: block;
+  width: 1.75rem;
+  height: 1.75rem;
   flex-shrink: 0;
 }
 
