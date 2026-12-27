@@ -27,48 +27,71 @@ export function configureChartDefaults() {
   window.Chart.defaults.color = CHART_COLORS.inkMuted;
 }
 
-// Draws line segments point-by-point from left to right without vertical upward jump.
-export function getProgressiveLineAnimations(pointCount) {
-  if (prefersReducedMotion()) {
-    return { x: false, y: false };
+// Smooth 60fps pixel-by-pixel left-to-right clip reveal so Bezier curves and fills never step or pop.
+export function createLineClipRevealPlugin(durationMs = 1050) {
+  let progress = prefersReducedMotion() ? 1 : 0;
+  let rafId = null;
+  let startTime = null;
+
+  const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+  function stop() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
   }
 
-  const count = Math.max(pointCount, 2);
-  const totalDuration = 1200;
-  const delayBetweenPoints = totalDuration / count;
-
-  const previousY = (ctx) => {
-    if (ctx.index === 0) {
-      return ctx.chart.scales.y.getPixelForValue(ctx.parsed?.y ?? 0);
-    }
-    const prevPoint = ctx.chart.getDatasetMeta(ctx.datasetIndex).data[ctx.index - 1];
-    return prevPoint
-      ? prevPoint.getProps(["y"], true).y
-      : ctx.chart.scales.y.getPixelForValue(ctx.parsed?.y ?? 0);
-  };
-
   return {
-    x: {
-      type: "number",
-      easing: "linear",
-      duration: delayBetweenPoints,
-      from: NaN,
-      delay(ctx) {
-        if (ctx.type !== "data" || ctx.xStarted) return 0;
-        ctx.xStarted = true;
-        return ctx.index * delayBetweenPoints;
-      },
+    id: "lineClipReveal",
+    afterInit(chart) {
+      if (prefersReducedMotion()) {
+        progress = 1;
+        return;
+      }
+      progress = 0;
+      startTime = null;
+
+      const step = (now) => {
+        if (startTime === null) startTime = now;
+        const elapsed = now - startTime;
+        const t = Math.min(elapsed / durationMs, 1);
+        progress = easeOutCubic(t);
+        chart.draw();
+
+        if (t < 1) {
+          rafId = requestAnimationFrame(step);
+        } else {
+          rafId = null;
+        }
+      };
+
+      rafId = requestAnimationFrame(step);
     },
-    y: {
-      type: "number",
-      easing: "linear",
-      duration: delayBetweenPoints,
-      from: previousY,
-      delay(ctx) {
-        if (ctx.type !== "data" || ctx.yStarted) return 0;
-        ctx.yStarted = true;
-        return ctx.index * delayBetweenPoints;
-      },
+    beforeDatasetsDraw(chart) {
+      if (progress >= 1 || !chart.chartArea) return;
+      const { ctx, chartArea } = chart;
+      const padX = 10;
+      const padY = 14;
+      const fullWidth = chartArea.right - chartArea.left + padX * 2;
+      const clipWidth = Math.max(0, fullWidth * progress);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(
+        chartArea.left - padX,
+        chartArea.top - padY,
+        clipWidth,
+        chartArea.bottom - chartArea.top + padY * 2
+      );
+      ctx.clip();
+    },
+    afterDatasetsDraw(chart) {
+      if (progress >= 1 || !chart.chartArea) return;
+      chart.ctx.restore();
+    },
+    beforeDestroy() {
+      stop();
     },
   };
 }
@@ -81,11 +104,11 @@ export function getBarGrowAnimation(onComplete) {
     };
   }
   return {
-    duration: 720,
+    duration: 700,
     easing: "easeOutQuart",
     delay(ctx) {
       if (ctx.type !== "data" || ctx.mode !== "default") return 0;
-      return ctx.dataIndex * 40;
+      return ctx.dataIndex * 22;
     },
     onComplete,
   };

@@ -7,7 +7,7 @@ import {
 } from "../data-utils.js";
 import {
   CHART_COLORS,
-  getProgressiveLineAnimations,
+  createLineClipRevealPlugin,
   getUpdateAnimation,
   observeOnce,
 } from "../charts/chart-helpers.js";
@@ -272,10 +272,11 @@ export function mountTrendSection(container, store) {
       chart = new window.Chart(canvasEl, {
         type: "line",
         data: { labels: trend.years, datasets },
+        plugins: [createLineClipRevealPlugin(1050)],
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          animations: getProgressiveLineAnimations(trend.years.length),
+          animation: false,
           layout: { padding: { top: 4 } },
           interaction: { mode: "index", intersect: false },
           onHover: (event, elements) => {
