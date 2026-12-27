@@ -8,9 +8,12 @@ import {
 import {
   CHART_COLORS,
   getPieRevealAnimation,
+  getPieHoverTransitions,
   getUpdateAnimation,
   observeOnce,
 } from "../charts/chart-helpers.js";
+
+const DETACHED_SLICE_OFFSET = 22;
 
 export function mountMixSection(container, store) {
   container.innerHTML = `
@@ -19,7 +22,7 @@ export function mountMixSection(container, store) {
         <span class="chapter-index" aria-hidden="true">03</span>
         <div>
           <h2 id="pie-title" class="chapter-title">Bauran Sumber Listrik Indonesia (2024)</h2>
-          <p id="pie-subtitle" class="chapter-subtitle">Proporsi 6 kelompok sumber · Klik irisan atau baris tabel untuk sorot</p>
+          <p id="pie-subtitle" class="chapter-subtitle">Proporsi 6 kelompok sumber · Arahkan kursor atau klik untuk pisahkan irisan</p>
         </div>
       </div>
     </div>
@@ -70,6 +73,39 @@ export function mountMixSection(container, store) {
   let hasEntered = false;
   let pendingRender = null;
   let currentMix = null;
+  let hoveredSourceKey = null;
+
+  function getDisplayedHighlightKey() {
+    return hoveredSourceKey || store.getState().activeSourceKey;
+  }
+
+  function updateRowClasses(highlightKey) {
+    for (const row of tbodyEl.querySelectorAll("tr[data-source-key]")) {
+      row.classList.toggle("is-active", row.dataset.sourceKey === highlightKey);
+    }
+  }
+
+  function syncSliceDetachment(highlightKey, triggerTooltip = false) {
+    if (!chart || !currentMix) return;
+    const offsets = currentMix.chartItems.map((item) =>
+      item.key === highlightKey ? DETACHED_SLICE_OFFSET : 0
+    );
+    chart.data.datasets[0].offset = offsets;
+
+    if (triggerTooltip) {
+      const activeIdx = currentMix.chartItems.findIndex((item) => item.key === highlightKey);
+      if (activeIdx >= 0) {
+        chart.setActiveElements([{ datasetIndex: 0, index: activeIdx }]);
+        chart.tooltip.setActiveElements([{ datasetIndex: 0, index: activeIdx }], { x: 0, y: 0 });
+      } else {
+        chart.setActiveElements([]);
+        chart.tooltip.setActiveElements([], { x: 0, y: 0 });
+      }
+    }
+
+    chart.options.animation = getUpdateAnimation();
+    chart.update();
+  }
 
   tbodyEl.addEventListener("click", (event) => {
     const row = event.target.closest("tr[data-source-key]");
@@ -77,6 +113,24 @@ export function mountMixSection(container, store) {
     const key = row.dataset.sourceKey;
     const current = store.getState().activeSourceKey;
     store.setState({ activeSourceKey: current === key ? null : key });
+  });
+
+  tbodyEl.addEventListener("pointerover", (event) => {
+    const row = event.target.closest("tr[data-source-key]");
+    const nextKey = row ? row.dataset.sourceKey : null;
+    if (nextKey === hoveredSourceKey) return;
+    hoveredSourceKey = nextKey;
+    const activeKey = getDisplayedHighlightKey();
+    updateRowClasses(activeKey);
+    syncSliceDetachment(activeKey, true);
+  });
+
+  tbodyEl.addEventListener("pointerleave", () => {
+    if (!hoveredSourceKey) return;
+    hoveredSourceKey = null;
+    const activeKey = getDisplayedHighlightKey();
+    updateRowClasses(activeKey);
+    syncSliceDetachment(activeKey, true);
   });
 
   observeOnce(container, () => {
@@ -87,33 +141,17 @@ export function mountMixSection(container, store) {
     }
   });
 
-  function syncSliceHighlight(activeSourceKey) {
-    if (!chart || !currentMix) return;
-    const offsets = currentMix.chartItems.map((item) =>
-      item.key === activeSourceKey ? 14 : 0
-    );
-    chart.data.datasets[0].offset = offsets;
-
-    const activeIdx = currentMix.chartItems.findIndex((item) => item.key === activeSourceKey);
-    if (activeIdx >= 0) {
-      chart.setActiveElements([{ datasetIndex: 0, index: activeIdx }]);
-      chart.tooltip.setActiveElements([{ datasetIndex: 0, index: activeIdx }], { x: 0, y: 0 });
-    } else {
-      chart.setActiveElements([]);
-      chart.tooltip.setActiveElements([], { x: 0, y: 0 });
-    }
-    chart.update();
-  }
-
   function renderTable(dataset, state, mix) {
+    const highlightKey = getDisplayedHighlightKey();
     tbodyEl.innerHTML = "";
     for (const item of mix.items) {
       const tr = document.createElement("tr");
       const isRenewable = item.category === "Terbarukan";
-      const isActive = state.activeSourceKey === item.key;
+      const isPinned = state.activeSourceKey === item.key;
+      const isHighlighted = highlightKey === item.key;
       const hasSlice = isValidNumber(item.twh) && item.twh > 0;
 
-      tr.className = `mix-row${isActive ? " is-active" : ""}`;
+      tr.className = `mix-row${isHighlighted ? " is-active" : ""}`;
       if (hasSlice) {
         tr.dataset.sourceKey = item.key;
       }
@@ -133,7 +171,7 @@ export function mountMixSection(container, store) {
           <button
             type="button"
             class="mix-row-btn"
-            ${hasSlice ? `aria-pressed="${isActive}"` : "disabled"}
+            ${hasSlice ? `aria-pressed="${isPinned}"` : "disabled"}
           >
             <span class="source-swatch" style="background-color: ${item.color};" aria-hidden="true"></span>
             <span>${item.label}</span>
@@ -162,11 +200,12 @@ export function mountMixSection(container, store) {
     const mix = buildElectricityMix(dataset.records, state.country, state.year);
     const countryName = getCountryLabel(state.country);
     currentMix = mix;
+    hoveredSourceKey = null;
 
     titleEl.textContent = `Bauran Listrik ${countryName} (${state.year})`;
     subtitleEl.textContent = `Total ${
       isValidNumber(mix.totalTwh) ? `${formatNumberId(mix.totalTwh, 2)} TWh` : "tidak tersedia"
-    } · Klik irisan atau baris tabel untuk sorot`;
+    } · Arahkan kursor atau klik untuk pisahkan irisan`;
     captionEl.textContent = `Rincian Sumber Listrik (${state.year})`;
 
     if (!mix.hasChartData) {
@@ -188,7 +227,7 @@ export function mountMixSection(container, store) {
     const values = mix.chartItems.map((item) => item.twh);
     const colors = mix.chartItems.map((item) => item.color);
     const offsets = mix.chartItems.map((item) =>
-      item.key === state.activeSourceKey ? 14 : 0
+      item.key === state.activeSourceKey ? DETACHED_SLICE_OFFSET : 0
     );
 
     if (chart && !isInitialReveal) {
@@ -213,7 +252,7 @@ export function mountMixSection(container, store) {
               borderColor: CHART_COLORS.surface,
               borderWidth: 2,
               offset: offsets,
-              hoverOffset: 8,
+              hoverOffset: DETACHED_SLICE_OFFSET,
             },
           ],
         },
@@ -221,10 +260,19 @@ export function mountMixSection(container, store) {
           responsive: true,
           maintainAspectRatio: false,
           rotation: 0,
+          layout: {
+            padding: { top: 14, right: 14, bottom: 8, left: 14 },
+          },
           animation: isInitialReveal ? getPieRevealAnimation() : getUpdateAnimation(),
+          transitions: getPieHoverTransitions(),
           onHover: (event, elements) => {
             if (event.native?.target) {
               event.native.target.style.cursor = elements.length ? "pointer" : "default";
+            }
+            const nextKey = elements.length ? currentMix.chartItems[elements[0].index]?.key : null;
+            if (nextKey !== hoveredSourceKey) {
+              hoveredSourceKey = nextKey;
+              updateRowClasses(getDisplayedHighlightKey());
             }
           },
           onClick: (_event, elements) => {
@@ -244,7 +292,7 @@ export function mountMixSection(container, store) {
                 usePointStyle: true,
                 pointStyle: "rect",
                 boxWidth: 10,
-                padding: 12,
+                padding: 14,
                 font: { size: 12, weight: "500" },
               },
             },
@@ -267,8 +315,8 @@ export function mountMixSection(container, store) {
     }
 
     renderTable(dataset, state, mix);
-    if (!isInitialReveal) {
-      syncSliceHighlight(state.activeSourceKey);
+    if (!isInitialReveal && state.activeSourceKey) {
+      syncSliceDetachment(state.activeSourceKey, true);
     }
   }
 
@@ -289,7 +337,16 @@ export function mountMixSection(container, store) {
 
       if (onlyHighlightChanged && currentMix) {
         renderTable(dataset, state, currentMix);
-        syncSliceHighlight(state.activeSourceKey);
+        syncSliceDetachment(getDisplayedHighlightKey(), Boolean(state.activeSourceKey));
+        return;
+      }
+
+      if (
+        prevState &&
+        prevState.country === state.country &&
+        prevState.year === state.year &&
+        prevState.activeSourceKey === state.activeSourceKey
+      ) {
         return;
       }
 

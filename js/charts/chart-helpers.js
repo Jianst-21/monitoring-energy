@@ -27,34 +27,75 @@ export function configureChartDefaults() {
   window.Chart.defaults.color = CHART_COLORS.inkMuted;
 }
 
-export function getLineRevealAnimation() {
-  if (prefersReducedMotion()) return false;
+// Draws line segments point-by-point from left to right without vertical upward jump.
+export function getProgressiveLineAnimations(pointCount) {
+  if (prefersReducedMotion()) {
+    return { x: false, y: false };
+  }
+
+  const count = Math.max(pointCount, 2);
+  const totalDuration = 1200;
+  const delayBetweenPoints = totalDuration / count;
+
+  const previousY = (ctx) => {
+    if (ctx.index === 0) {
+      return ctx.chart.scales.y.getPixelForValue(ctx.parsed?.y ?? 0);
+    }
+    const prevPoint = ctx.chart.getDatasetMeta(ctx.datasetIndex).data[ctx.index - 1];
+    return prevPoint
+      ? prevPoint.getProps(["y"], true).y
+      : ctx.chart.scales.y.getPixelForValue(ctx.parsed?.y ?? 0);
+  };
+
   return {
-    duration: 650,
-    easing: "easeOutQuart",
     x: {
       type: "number",
-      easing: "easeOutQuart",
-      duration: 620,
+      easing: "linear",
+      duration: delayBetweenPoints,
       from: NaN,
       delay(ctx) {
         if (ctx.type !== "data" || ctx.xStarted) return 0;
         ctx.xStarted = true;
-        return ctx.index * 18;
+        return ctx.index * delayBetweenPoints;
+      },
+    },
+    y: {
+      type: "number",
+      easing: "linear",
+      duration: delayBetweenPoints,
+      from: previousY,
+      delay(ctx) {
+        if (ctx.type !== "data" || ctx.yStarted) return 0;
+        ctx.yStarted = true;
+        return ctx.index * delayBetweenPoints;
       },
     },
   };
 }
 
-export function getBarRevealAnimation() {
-  if (prefersReducedMotion()) return false;
+export function getBarGrowAnimation(onComplete) {
+  if (prefersReducedMotion()) {
+    return {
+      duration: 0,
+      onComplete,
+    };
+  }
   return {
-    duration: 520,
+    duration: 720,
     easing: "easeOutQuart",
     delay(ctx) {
       if (ctx.type !== "data" || ctx.mode !== "default") return 0;
-      return ctx.dataIndex * 32;
+      return ctx.dataIndex * 40;
     },
+    onComplete,
+  };
+}
+
+export function getBarHighlightUpdateAnimation() {
+  if (prefersReducedMotion()) return false;
+  return {
+    duration: 420,
+    easing: "easeOutCubic",
   };
 }
 
@@ -63,8 +104,22 @@ export function getPieRevealAnimation() {
   return {
     animateRotate: true,
     animateScale: false,
-    duration: 580,
-    easing: "easeOutQuart",
+    duration: 620,
+    easing: "easeOutCubic",
+  };
+}
+
+export function getPieHoverTransitions() {
+  if (prefersReducedMotion()) {
+    return { active: { animation: { duration: 0 } } };
+  }
+  return {
+    active: {
+      animation: {
+        duration: 280,
+        easing: "easeOutCubic",
+      },
+    },
   };
 }
 

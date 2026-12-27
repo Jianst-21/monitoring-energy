@@ -6,8 +6,8 @@ import {
 } from "../data-utils.js";
 import {
   CHART_COLORS,
-  getBarRevealAnimation,
-  getUpdateAnimation,
+  getBarGrowAnimation,
+  getBarHighlightUpdateAnimation,
   observeOnce,
 } from "../charts/chart-helpers.js";
 
@@ -90,6 +90,8 @@ export function mountComparisonSection(container, store) {
   let pendingRender = null;
   let currentRanking = null;
   let currentMetric = BAR_METRICS.electricityGeneration;
+  let lastDataSignature = "";
+  let revealToken = 0;
 
   tabsEl.addEventListener("click", (event) => {
     const btn = event.target.closest("button[data-bar-metric]");
@@ -105,7 +107,19 @@ export function mountComparisonSection(container, store) {
     }
   });
 
-  function renderChart(dataset, state, isInitialReveal) {
+  function applyHighlightColors(ranking, metric) {
+    if (!chart) return;
+    chart.data.datasets[0].backgroundColor = ranking.items.map((item) =>
+      item.isFocus ? metric.focusColor : CHART_COLORS.peerBar
+    );
+    chart.data.datasets[0].hoverBackgroundColor = ranking.items.map((item) =>
+      item.isFocus ? metric.focusColor : CHART_COLORS.peerBarHover
+    );
+    chart.options.animation = getBarHighlightUpdateAnimation();
+    chart.update();
+  }
+
+  function renderChart(dataset, state, forceTwoBeatReveal) {
     const metric = BAR_METRICS[state.barMetric];
     const ranking = buildAseanRanking(dataset.records, state.year, state.barMetric, state.country);
     const countryName = getCountryLabel(state.country);
@@ -128,34 +142,36 @@ export function mountComparisonSection(container, store) {
         chart.destroy();
         chart = null;
       }
+      lastDataSignature = "";
       return;
     }
 
     stageEl.hidden = false;
     emptyEl.hidden = true;
 
-    const labels = ranking.items.map((item) => item.label);
-    const values = ranking.items.map((item) => item.value);
-    const bgColors = ranking.items.map((item) =>
-      item.isFocus ? metric.focusColor : CHART_COLORS.peerBar
-    );
-    const hoverColors = ranking.items.map((item) =>
-      item.isFocus ? metric.focusColor : CHART_COLORS.peerBarHover
-    );
+    const dataSignature = `${state.year}|${state.barMetric}`;
+    const runTwoBeat = forceTwoBeatReveal || !chart || dataSignature !== lastDataSignature;
 
-    if (chart && !isInitialReveal) {
-      chart.data.labels = labels;
-      chart.data.datasets[0].label = `${metric.label} (${metric.unit})`;
-      chart.data.datasets[0].data = values;
-      chart.data.datasets[0].backgroundColor = bgColors;
-      chart.data.datasets[0].hoverBackgroundColor = hoverColors;
-      chart.options.animation = getUpdateAnimation();
-      chart.options.scales.x.title.text = metric.unit;
-      chart.update();
+    if (!runTwoBeat && chart) {
+      // Only focus country changed: smoothly transition highlight color in place.
+      revealToken += 1;
+      applyHighlightColors(ranking, metric);
     } else {
       if (chart) {
         chart.destroy();
       }
+      lastDataSignature = dataSignature;
+      const myToken = ++revealToken;
+      let highlightApplied = false;
+
+      const labels = ranking.items.map((item) => item.label);
+      const values = ranking.items.map((item) => item.value);
+      // Beat 1: grow all 10 bars left-to-right in uniform neutral gray.
+      const neutralColors = ranking.items.map(() => CHART_COLORS.peerBar);
+      const hoverColors = ranking.items.map((item) =>
+        item.isFocus ? metric.focusColor : CHART_COLORS.peerBarHover
+      );
+
       chart = new window.Chart(canvasEl, {
         type: "bar",
         data: {
@@ -164,7 +180,7 @@ export function mountComparisonSection(container, store) {
             {
               label: `${metric.label} (${metric.unit})`,
               data: values,
-              backgroundColor: bgColors,
+              backgroundColor: neutralColors,
               hoverBackgroundColor: hoverColors,
               borderRadius: 3,
               barPercentage: 0.72,
@@ -176,7 +192,12 @@ export function mountComparisonSection(container, store) {
           indexAxis: "y",
           responsive: true,
           maintainAspectRatio: false,
-          animation: isInitialReveal ? getBarRevealAnimation() : getUpdateAnimation(),
+          animation: getBarGrowAnimation(() => {
+            // Beat 2: once all bars finish growing, transition the focus country to accent color.
+            if (highlightApplied || myToken !== revealToken || !chart) return;
+            highlightApplied = true;
+            applyHighlightColors(currentRanking, currentMetric);
+          }),
           onHover: (event, elements) => {
             if (event.native?.target) {
               event.native.target.style.cursor = elements.length ? "pointer" : "default";
@@ -283,13 +304,23 @@ export function mountComparisonSection(container, store) {
   }
 
   return {
-    update(dataset, state) {
+    update(dataset, state, prevState) {
       if (!hasEntered) {
         pendingRender = { dataset, state };
         const metric = BAR_METRICS[state.barMetric];
         titleEl.textContent = `Perbandingan ASEAN: ${metric.label} (${state.year})`;
         return;
       }
+
+      if (
+        prevState &&
+        prevState.country === state.country &&
+        prevState.year === state.year &&
+        prevState.barMetric === state.barMetric
+      ) {
+        return;
+      }
+
       renderChart(dataset, state, false);
     },
   };

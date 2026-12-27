@@ -7,7 +7,7 @@ import {
 } from "../data-utils.js";
 import {
   CHART_COLORS,
-  getLineRevealAnimation,
+  getProgressiveLineAnimations,
   getUpdateAnimation,
   observeOnce,
 } from "../charts/chart-helpers.js";
@@ -64,7 +64,7 @@ export function mountTrendSection(container, store) {
   let hasEntered = false;
   let pendingRender = null;
   let currentYears = [];
-  let currentMetricMode = null;
+  let lastSeriesSignature = "";
 
   tabsEl.addEventListener("click", (event) => {
     const btn = event.target.closest("button[data-trend-metric]");
@@ -216,7 +216,7 @@ export function mountTrendSection(container, store) {
     ];
   }
 
-  function renderChart(dataset, state, isInitialReveal) {
+  function renderChart(dataset, state, forceProgressiveDraw) {
     const endYear = dataset.metadata.yearRange[1];
     const trend = buildTrendSeries(dataset.records, state.country, state.trendStartYear, endYear);
     const countryName = getCountryLabel(state.country);
@@ -242,6 +242,7 @@ export function mountTrendSection(container, store) {
         chart.destroy();
         chart = null;
       }
+      lastSeriesSignature = "";
       return;
     }
 
@@ -249,26 +250,32 @@ export function mountTrendSection(container, store) {
     emptyEl.hidden = true;
     currentYears = trend.years;
 
+    const seriesSignature = `${state.country}|${state.trendStartYear}|${state.trendMetric}`;
+    const shouldDrawProgressively =
+      forceProgressiveDraw || !chart || seriesSignature !== lastSeriesSignature;
     const datasets = buildDatasets(trend, state, isEmissions);
 
-    if (chart && !isInitialReveal && currentMetricMode === state.trendMetric) {
-      chart.data.labels = trend.years;
-      chart.data.datasets = datasets;
+    if (!shouldDrawProgressively && chart) {
+      // Only the highlighted snapshot year changed: update point markers without replaying draw.
+      chart.data.datasets.forEach((ds, idx) => {
+        ds.pointRadius = datasets[idx].pointRadius;
+        ds.pointBorderWidth = datasets[idx].pointBorderWidth;
+      });
+      chart.options.animations = {};
       chart.options.animation = getUpdateAnimation();
-      chart.options.scales.y.title.text = unit;
       chart.update();
     } else {
       if (chart) {
         chart.destroy();
       }
-      currentMetricMode = state.trendMetric;
+      lastSeriesSignature = seriesSignature;
       chart = new window.Chart(canvasEl, {
         type: "line",
         data: { labels: trend.years, datasets },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          animation: isInitialReveal ? getLineRevealAnimation() : getUpdateAnimation(),
+          animations: getProgressiveLineAnimations(trend.years.length),
           layout: { padding: { top: 4 } },
           interaction: { mode: "index", intersect: false },
           onHover: (event, elements) => {
@@ -340,10 +347,9 @@ export function mountTrendSection(container, store) {
   }
 
   return {
-    update(dataset, state) {
+    update(dataset, state, prevState) {
       if (!hasEntered) {
         pendingRender = { dataset, state };
-        // Update text headings right away so initial layout is populated before scroll reveal.
         const countryName = getCountryLabel(state.country);
         const isEmissions = state.trendMetric === "emissions";
         titleEl.textContent = isEmissions
@@ -351,6 +357,17 @@ export function mountTrendSection(container, store) {
           : `Tren Fosil vs Terbarukan: ${countryName}`;
         return;
       }
+
+      if (
+        prevState &&
+        prevState.country === state.country &&
+        prevState.year === state.year &&
+        prevState.trendStartYear === state.trendStartYear &&
+        prevState.trendMetric === state.trendMetric
+      ) {
+        return;
+      }
+
       renderChart(dataset, state, false);
     },
   };
